@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Flame, ImageOff, Trash2 } from 'lucide-react';
-import { countWords } from '../lib/validation';
+import { countWords, resolveMediaUrl } from '../lib/validation';
 import type { ArchiveStory, CommunityStory } from '../types';
 
 interface StoryCardProps {
@@ -56,7 +56,7 @@ export function StoryCard({
           </div>
         ) : (
           <img
-            src={story.imageUrl}
+            src={resolveMediaUrl(story.imageUrl)}
             alt={`${story.title} portrait`}
             referrerPolicy="no-referrer"
             loading="lazy"
@@ -112,7 +112,7 @@ export function StoryCard({
               className="flex items-center gap-2.5 text-left group min-h-[40px]"
             >
               <img
-                src={communityStory.authorPfpUrl}
+                src={resolveMediaUrl(communityStory.authorPfpUrl)}
                 alt={communityStory.authorUsername}
                 referrerPolicy="no-referrer"
                 className="h-8 w-8 rounded-lg object-cover bg-purple-950 border border-white/15"

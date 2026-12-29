@@ -1,6 +1,7 @@
 import { User, Wallet } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePortfolio } from '../context/PortfolioContext';
+import { resolveMediaUrl } from '../lib/validation';
 
 interface HeaderProps {
   onOpenProfile: () => void;
@@ -83,7 +84,7 @@ export function Header({ onOpenProfile, onOpenPortfolio }: HeaderProps) {
               >
                 {profile?.pfpUrl ? (
                   <img
-                    src={profile.pfpUrl}
+                    src={resolveMediaUrl(profile.pfpUrl)}
                     alt={profile.username}
                     referrerPolicy="no-referrer"
                     className="h-7 w-7 rounded-md object-cover bg-purple-950"

@@ -91,7 +91,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Sign-in failed.';
-      if (!message.includes('popup-closed-by-user')) {
+      if (message.includes('unauthorized-domain')) {
+        setAuthError(
+          `Domain "${window.location.hostname}" needs to be added to Firebase Console -> Authentication -> Settings -> Authorized domains.`
+        );
+      } else if (!message.includes('popup-closed-by-user')) {
         setAuthError(message);
       }
     } finally {

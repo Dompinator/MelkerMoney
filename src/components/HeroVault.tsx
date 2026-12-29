@@ -14,6 +14,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { usePortfolio } from '../context/PortfolioContext';
 import { useXpPopups } from '../context/XpPopupContext';
+import { resolveMediaUrl } from '../lib/validation';
 
 interface HeroVaultProps {
   onOpenPortfolio?: () => void;
@@ -245,7 +246,7 @@ export function HeroVault({ onOpenPortfolio }: HeroVaultProps) {
             <div className="relative flex-1 min-h-[360px] bg-black">
               <video
                 ref={videoRef}
-                src="/assets/aistudio/GURU_Melkers_dropshipping-sajt_87f9255e.mp4"
+                src={resolveMediaUrl('/assets/aistudio/GURU_Melkers_dropshipping-sajt_87f9255e.mp4')}
                 autoPlay
                 muted
                 loop

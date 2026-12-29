@@ -13,6 +13,7 @@ import {
   PRESET_PORTRAITS,
   QUOTE_MAX,
   QUOTE_MIN,
+  resolveMediaUrl,
   ROLE_MAX,
   ROLE_MIN,
   TITLE_MAX,
@@ -158,7 +159,7 @@ export function StoryComposer({ onOpenProfile, onPublished }: StoryComposerProps
           {user && profile && (
             <div className="flex items-center gap-3 rounded-xl border border-white/12 bg-[#10071B] px-3.5 py-2.5">
               <img
-                src={profile.pfpUrl}
+                src={resolveMediaUrl(profile.pfpUrl)}
                 alt={profile.username}
                 referrerPolicy="no-referrer"
                 className="h-10 w-10 rounded-lg object-cover border border-amber-300/40"
@@ -409,7 +410,7 @@ export function StoryComposer({ onOpenProfile, onPublished }: StoryComposerProps
                         }`}
                       >
                         <img
-                          src={preset.url}
+                          src={resolveMediaUrl(preset.url)}
                           alt={preset.label}
                           className="h-12 w-full object-cover object-top"
                         />
@@ -421,7 +422,7 @@ export function StoryComposer({ onOpenProfile, onPublished }: StoryComposerProps
                 <div className="overflow-hidden rounded-lg border border-white/10 bg-[#0A0410] aspect-[4/3] flex items-center justify-center">
                   {hasValidImage ? (
                     <img
-                      src={imageUrl}
+                      src={resolveMediaUrl(imageUrl)}
                       alt="Story preview"
                       referrerPolicy="no-referrer"
                       className="h-full w-full object-cover object-top"

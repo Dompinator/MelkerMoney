@@ -8,6 +8,7 @@ import {
   MEDIA_URL_MAX,
   MEDIA_URL_REGEX,
   PRESET_PORTRAITS,
+  resolveMediaUrl,
   uploadImageFile,
   USERNAME_MAX,
   USERNAME_MIN,
@@ -156,7 +157,7 @@ export function ProfileModal({ isOpen, viewUid, onClose }: ProfileModalProps) {
             <div className="space-y-5">
               <div className="flex items-center gap-4">
                 <img
-                  src={viewedProfile.pfpUrl}
+                  src={resolveMediaUrl(viewedProfile.pfpUrl)}
                   alt={viewedProfile.username}
                   referrerPolicy="no-referrer"
                   className="h-20 w-20 rounded-xl object-cover border border-amber-300/40 bg-purple-950"
@@ -198,7 +199,7 @@ export function ProfileModal({ isOpen, viewUid, onClose }: ProfileModalProps) {
 
             <div className="flex flex-wrap items-center gap-4 rounded-xl border border-white/10 bg-[#10071B] p-4">
               <img
-                src={pfpUrl || PRESET_PORTRAITS[0].url}
+                src={resolveMediaUrl(pfpUrl || PRESET_PORTRAITS[0].url)}
                 alt="Profile preview"
                 referrerPolicy="no-referrer"
                 className="h-16 w-16 rounded-xl object-cover border border-amber-300/40 bg-purple-950"
@@ -245,7 +246,7 @@ export function ProfileModal({ isOpen, viewUid, onClose }: ProfileModalProps) {
                     }`}
                   >
                     <img
-                      src={preset.url}
+                      src={resolveMediaUrl(preset.url)}
                       alt={preset.label}
                       className="h-11 w-full object-cover object-top"
                     />

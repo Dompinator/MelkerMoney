@@ -30,6 +30,14 @@ export const PRESET_PORTRAITS = [
   { label: 'Global Elite', url: '/assets/stories/melker-story-12.webp' },
 ];
 
+export function resolveMediaUrl(url: string): string {
+  if (!url) return url;
+  if (url.startsWith('/assets/')) {
+    return `${import.meta.env.BASE_URL}${url.slice(1)}`;
+  }
+  return url;
+}
+
 export function countWords(text: string): number {
   const trimmed = text.trim();
   if (!trimmed) return 0;
@@ -90,14 +98,27 @@ export async function uploadImageFile(file: File, idToken: string): Promise<stri
     throw new Error('Please select a valid image file (PNG, JPG, or WebP).');
   }
   const dataUrl = await compressImageToDataUrl(file);
-  const response = await fetch('/api/uploads', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${idToken}`,
-    },
-    body: JSON.stringify({ dataUrl }),
-  });
+  let response: Response;
+  try {
+    response = await fetch('/api/uploads', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({ dataUrl }),
+    });
+  } catch {
+    throw new Error(
+      'Direct file upload needs the app server (unavailable on static GitHub Pages). Use an https:// image URL or pick a preset portrait.'
+    );
+  }
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new Error(
+      'Direct file upload needs the app server (unavailable on static GitHub Pages). Use an https:// image URL or pick a preset portrait.'
+    );
+  }
   const result = (await response.json()) as { url?: string; error?: string };
   if (!response.ok || !result.url) {
     throw new Error(result.error || 'Image upload failed.');
