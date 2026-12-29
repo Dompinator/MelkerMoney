@@ -1,0 +1,6 @@
+{
+  "name": "MelkerMoney",
+  "description": "The satirical MelkerMoney wealth portal with community success stories, user profiles, and interactive fake-guru parody tools.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

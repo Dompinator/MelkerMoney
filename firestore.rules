@@ -1,0 +1,244 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'codompic@gmail.com'
+      );
+    }
+
+    function isValidMediaUrl(url) {
+      return url is string
+        && url.size() >= 5
+        && url.size() <= 500
+        && url.matches('^(https://|/assets/|/api/uploads/).+');
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'username', 'bio', 'pfpUrl', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'username', 'bio', 'pfpUrl', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 30
+        && data.username.matches('^[a-zA-Z0-9_.-]{2,30}$')
+        && data.bio is string && data.bio.size() <= 180
+        && isValidMediaUrl(data.pfpUrl)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPortfolio(data) {
+      return data.keys().hasAll(['uid', 'balanceUsd', 'melkerCoins', 'totalExplosions', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'balanceUsd', 'melkerCoins', 'totalExplosions', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && (data.balanceUsd is int || data.balanceUsd is float) && data.balanceUsd >= 10 && data.balanceUsd <= 1000000000
+        && (data.melkerCoins is int || data.melkerCoins is float) && data.melkerCoins >= 0 && data.melkerCoins <= 1000000000
+        && data.totalExplosions is int && data.totalExplosions >= 0 && data.totalExplosions <= 1000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMelkerStory(data) {
+      return data.keys().hasAll([
+          'authorId', 'authorUsername', 'authorPfpUrl',
+          'title', 'role', 'quote', 'body', 'imageUrl',
+          'visibility', 'likesCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'authorId', 'authorUsername', 'authorPfpUrl',
+          'title', 'role', 'quote', 'body', 'imageUrl',
+          'visibility', 'likesCount', 'createdAt', 'updatedAt'
+        ])
+        && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+        && data.authorId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.authorUsername is string && data.authorUsername.size() >= 2 && data.authorUsername.size() <= 30
+        && data.authorUsername.matches('^[a-zA-Z0-9_.-]{2,30}$')
+        && isValidMediaUrl(data.authorPfpUrl)
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 90
+        && data.role is string && data.role.size() >= 2 && data.role.size() <= 90
+        && data.quote is string && data.quote.size() >= 5 && data.quote.size() <= 220
+        && data.body is string && data.body.size() >= 75 && data.body.size() <= 4000
+        && data.body.trim().split('\\s+').size() >= 38
+        && isValidMediaUrl(data.imageUrl)
+        && data.visibility is string && data.visibility == 'public'
+        && data.likesCount is int && data.likesCount >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStoryLike(data) {
+      return data.keys().hasAll(['userId', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'createdAt'])
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp;
+    }
+
+    match /profiles/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && (
+          (
+            request.auth.uid == userId
+            && incoming().diff(existing()).affectedKeys().hasOnly(['username', 'bio', 'pfpUrl', 'updatedAt'])
+            && incoming().uid == existing().uid
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+          )
+          || isAdmin()
+        );
+      allow delete: if isVerified()
+        && isValidId(userId)
+        && (request.auth.uid == userId || isAdmin());
+    }
+
+    match /portfolios/{userId} {
+      allow get: if isVerified()
+        && isValidId(userId)
+        && (request.auth.uid == userId || isAdmin());
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserPortfolio(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().balanceUsd == 10
+        && incoming().melkerCoins == 0
+        && incoming().totalExplosions == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidUserPortfolio(incoming())
+        && (
+          (
+            request.auth.uid == userId
+            && incoming().diff(existing()).affectedKeys().hasOnly(['balanceUsd', 'melkerCoins', 'totalExplosions', 'updatedAt'])
+            && incoming().uid == existing().uid
+            && incoming().createdAt == existing().createdAt
+            && incoming().balanceUsd >= existing().balanceUsd
+            && incoming().balanceUsd <= existing().balanceUsd + 100000
+            && incoming().melkerCoins >= existing().melkerCoins
+            && incoming().totalExplosions >= existing().totalExplosions
+            && incoming().updatedAt == request.time
+          )
+          || isAdmin()
+        );
+      allow delete: if isVerified()
+        && isValidId(userId)
+        && (request.auth.uid == userId || isAdmin());
+    }
+
+    match /stories/{storyId} {
+      allow get: if isValidId(storyId) && (
+        existing().visibility == 'public'
+        || (isSignedIn() && (existing().authorId == request.auth.uid || isAdmin()))
+      );
+      allow list: if resource.data.visibility == 'public'
+        || (isSignedIn() && (resource.data.authorId == request.auth.uid || isAdmin()));
+      allow create: if isVerified()
+        && isValidId(storyId)
+        && isValidMelkerStory(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().likesCount == 0
+        && incoming().visibility == 'public'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/profiles/$(request.auth.uid));
+      allow update: if isVerified()
+        && isValidId(storyId)
+        && isValidMelkerStory(incoming())
+        && (
+          (
+            request.auth.uid == existing().authorId
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'authorUsername', 'authorPfpUrl', 'title', 'role', 'quote', 'body', 'imageUrl', 'updatedAt'
+            ])
+            && incoming().authorId == existing().authorId
+            && incoming().createdAt == existing().createdAt
+            && incoming().likesCount == existing().likesCount
+            && incoming().visibility == existing().visibility
+            && incoming().updatedAt == request.time
+          )
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly(['likesCount'])
+            && incoming().likesCount == existing().likesCount + 1
+            && !exists(/databases/$(database)/documents/stories/$(storyId)/likes/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/stories/$(storyId)/likes/$(request.auth.uid))
+          )
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly(['likesCount'])
+            && existing().likesCount > 0
+            && incoming().likesCount == existing().likesCount - 1
+            && exists(/databases/$(database)/documents/stories/$(storyId)/likes/$(request.auth.uid))
+            && !existsAfter(/databases/$(database)/documents/stories/$(storyId)/likes/$(request.auth.uid))
+          )
+          || isAdmin()
+        );
+      allow delete: if isVerified()
+        && isValidId(storyId)
+        && (existing().authorId == request.auth.uid || isAdmin());
+
+      match /likes/{userId} {
+        allow get: if isVerified()
+          && isValidId(storyId)
+          && isValidId(userId)
+          && (request.auth.uid == userId || isAdmin());
+        allow list: if isVerified() && resource.data.userId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(storyId)
+          && isValidId(userId)
+          && request.auth.uid == userId
+          && isValidStoryLike(incoming())
+          && incoming().userId == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/stories/$(storyId))
+          && getAfter(/databases/$(database)/documents/stories/$(storyId)).data.likesCount == get(/databases/$(database)/documents/stories/$(storyId)).data.likesCount + 1;
+        allow update: if false;
+        allow delete: if isVerified()
+          && isValidId(storyId)
+          && isValidId(userId)
+          && (request.auth.uid == userId || isAdmin())
+          && exists(/databases/$(database)/documents/stories/$(storyId))
+          && getAfter(/databases/$(database)/documents/stories/$(storyId)).data.likesCount == get(/databases/$(database)/documents/stories/$(storyId)).data.likesCount - 1;
+      }
+    }
+  }
+}

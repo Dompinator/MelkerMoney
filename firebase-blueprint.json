@@ -1,0 +1,216 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public profile for a MelkerMoney community member (username, bio, pfp).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "username": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 30,
+          "pattern": "^[a-zA-Z0-9_.-]{2,30}$",
+          "description": "Public display handle."
+        },
+        "bio": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 180,
+          "description": "Short satirical member bio."
+        },
+        "pfpUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "^(https://|/assets/|/api/uploads/).+",
+          "description": "URL to profile picture."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": ["uid", "username", "bio", "pfpUrl", "createdAt", "updatedAt"]
+    },
+    "UserPortfolio": {
+      "title": "UserPortfolio",
+      "description": "Private MelkerMoney portfolio starting at $10 with mined balances and explosion count.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "balanceUsd": {
+          "type": "number",
+          "description": "Total USD portfolio balance (starts at $10)."
+        },
+        "melkerCoins": {
+          "type": "number",
+          "description": "Total mined MelkerCoins."
+        },
+        "totalExplosions": {
+          "type": "integer",
+          "description": "Number of 1000 dB server explosions triggered."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of portfolio creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["uid", "balanceUsd", "melkerCoins", "totalExplosions", "createdAt", "updatedAt"]
+    },
+    "MelkerStory": {
+      "title": "MelkerStory",
+      "description": "User-submitted satirical MelkerMoney success story requiring an image and at least 38 words.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Author's Firebase Auth UID."
+        },
+        "authorUsername": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 30,
+          "pattern": "^[a-zA-Z0-9_.-]{2,30}$",
+          "description": "Snapshot of author username at publish/edit time."
+        },
+        "authorPfpUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "^(https://|/assets/|/api/uploads/).+",
+          "description": "Snapshot of author avatar URL."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 90,
+          "description": "Story headline."
+        },
+        "role": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 90,
+          "description": "Satirical executive title or division."
+        },
+        "quote": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 220,
+          "description": "Pull quote featured on the story card."
+        },
+        "body": {
+          "type": "string",
+          "minLength": 75,
+          "maxLength": 4000,
+          "description": "Full success story prose (minimum 38 words)."
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 500,
+          "pattern": "^(https://|/assets/|/api/uploads/).+",
+          "description": "Mandatory photo URL for the story."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Story visibility status."
+        },
+        "likesCount": {
+          "type": "integer",
+          "description": "Count of verified vibe endorsements."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "authorId",
+        "authorUsername",
+        "authorPfpUrl",
+        "title",
+        "role",
+        "quote",
+        "body",
+        "imageUrl",
+        "visibility",
+        "likesCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StoryLike": {
+      "title": "StoryLike",
+      "description": "Atomic endorsement record for a MelkerStory.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Endorsing user's UID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp."
+        }
+      },
+      "required": ["userId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/profiles/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public community profiles keyed by Firebase Auth UID (no PII)."
+    },
+    "/portfolios/{userId}": {
+      "schema": { "$ref": "#/entities/UserPortfolio" },
+      "description": "Private user MelkerMoney portfolios starting at $10."
+    },
+    "/stories/{storyId}": {
+      "schema": { "$ref": "#/entities/MelkerStory" },
+      "description": "Public MelkerMoney community stories with mandatory image and >= 38 words."
+    },
+    "/stories/{storyId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/StoryLike" },
+      "description": "Per-user endorsement lock subcollection synced atomically with likesCount."
+    }
+  }
+}
